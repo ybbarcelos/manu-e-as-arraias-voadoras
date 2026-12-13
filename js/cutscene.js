@@ -36,7 +36,7 @@ function balao(quem, fala, t) {
   const visivel = fala.slice(0, Math.floor(t * 45));
   let resto = visivel.length;
   quebrar(fala, 395).forEach((l, i) => { texto(l.slice(0, Math.max(0, resto)), 42, 236 + i * 12); resto -= l.length + 1; });
-  if (visivel.length >= fala.length && Math.floor(t * 3) % 2) texto('ENTER', 438, 222, '#9fd', 1, 'dir');
+  if (visivel.length >= fala.length && Math.floor(t * 3) % 2) texto(dica('ENTER', 'TOQUE'), 438, 222, '#9fd', 1, 'dir');
 }
 
 // Cada passo: fala (espera o jogador) ou ação com duração fixa.
@@ -47,7 +47,8 @@ class Cena {
     if (this.acabou) return;
     const p = this.passos[this.i];
     if (this.t === dt && p.som) Som.sfx(p.som);
-    if (Input.press('pausa')) return this.encerrar();
+    const m = Input.mouse;
+    if (Input.press('pausa') || (m.clique && m.x > W - 110 && m.y < 24)) return this.encerrar();
     let avanca = false;
     if (p.fala) {
       if (Input.confirma() || Input.mouse.clique) {
@@ -61,7 +62,7 @@ class Cena {
     const p = this.passos[this.i];
     p.desenha(p.dur ? clamp(this.t / p.dur, 0, 1) : this.t, this.total);
     if (p.fala) balao(p.quem || 'MANU', p.fala, this.t);
-    texto('ESC: PULAR CENA', W - 8, 8, '#fff', 1, 'dir');
+    texto(dica('ESC: PULAR CENA', 'PULAR CENA'), W - 8, 8, '#fff', 1, 'dir');
   }
 }
 

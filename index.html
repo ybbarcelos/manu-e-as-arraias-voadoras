@@ -2,24 +2,58 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Manu e as Arraias Voadoras</title>
   <style>
     html, body { margin: 0; height: 100%; background: #05070f; overflow: hidden; }
     body { display: flex; align-items: center; justify-content: center; }
+    body { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
     canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+    /* Controles de toque: só aparecem em celular e tablet, nas telas em que servem. */
+    .grupo { position: fixed; display: none; gap: 8px; touch-action: none; }
+    .botao { width: clamp(52px, 15vmin, 82px); height: clamp(52px, 15vmin, 82px); padding: 0; border-radius: 50%;
+      border: 2px solid rgba(255,216,107,.8); background: rgba(16,14,40,.55); color: #fff;
+      font: bold clamp(10px, 2.8vmin, 14px) monospace; touch-action: none; }
+    .botao.apertado { background: rgba(255,216,107,.65); color: #10101c; }
+    #direcional { left: calc(8px + env(safe-area-inset-left)); bottom: calc(10px + env(safe-area-inset-bottom)); }
+    #direcional .botao { font-size: clamp(18px, 6vmin, 30px); }
+    #acoes { right: calc(8px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom));
+      grid-template-columns: auto auto; direction: rtl; }
+    #topo { top: calc(4px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); }
+    #topo .botao { width: 40px; height: 34px; border-radius: 8px; font-size: 11px; }
+    .toque[data-cena="fase"] #direcional, .toque[data-cena="rainha"] #direcional { display: flex; }
+    .toque[data-cena="fase"] #acoes, .toque[data-cena="rainha"] #acoes { display: grid; }
+    [data-cena="fase"] .so-torre { display: none; }
+    .toque #topo { display: flex; }
+    :is([data-cena="titulo"], [data-cena="abertura"], [data-cena="final"], [data-cena="derrota"], [data-cena="vitoria"]) [data-acao="pausa"] { display: none; }
   </style>
 </head>
 <body>
   <canvas id="tela" width="480" height="270" aria-label="Jogo Manu e as Arraias Voadoras"></canvas>
-  <script src="js/core.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/sprites.js"></script>
-  <script src="js/cutscene.js"></script>
-  <script src="js/fase.js"></script>
-  <script src="js/perguntas.js"></script>
-  <script src="js/floresta.js"></script>
-  <script src="js/rainha.js"></script>
-  <script src="js/main.js"></script>
+  <div id="direcional" class="grupo">
+    <button class="botao" aria-label="Esquerda">&#9664;&#65038;</button>
+    <button class="botao" aria-label="Direita">&#9654;&#65038;</button>
+  </div>
+  <div id="acoes" class="grupo">
+    <button class="botao" data-acao="pulo">PULO</button>
+    <button class="botao" data-acao="esquiva">ESQUIVA</button>
+    <button class="botao so-torre" data-acao="soco">SOCO</button>
+    <button class="botao so-torre" data-acao="ampola">AMPOLA</button>
+  </div>
+  <div id="topo" class="grupo">
+    <button class="botao" data-acao="pausa" aria-label="Pausa">II</button>
+    <button class="botao" data-acao="mudo" aria-label="Ligar ou desligar o som">SOM</button>
+  </div>
+  <script src="js/core.js?v=2"></script>
+  <script src="js/audio.js?v=2"></script>
+  <script src="js/toque.js?v=2"></script>
+  <script src="js/progresso.js?v=2"></script>
+  <script src="js/sprites.js?v=2"></script>
+  <script src="js/cutscene.js?v=2"></script>
+  <script src="js/fase.js?v=2"></script>
+  <script src="js/perguntas.js?v=2"></script>
+  <script src="js/floresta.js?v=2"></script>
+  <script src="js/rainha.js?v=2"></script>
+  <script src="js/main.js?v=2"></script>
 </body>
 </html>

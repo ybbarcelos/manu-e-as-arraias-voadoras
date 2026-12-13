@@ -64,7 +64,7 @@ const AMPOLAS_FASE = [[8,12],[9,12],[10,12],[29,10],[37,9],[38,9],[43,6],[44,6],
   [115,10],[120,8],[149,10],[162,11],[176,6],[177,6],[201,8],[202,8],[211,9],[212,9]];
 
 class Fase {
-  constructor(aoVencer, aoPerder) {
+  constructor(aoVencer, aoPerder, salvo) {
     this.vencer = aoVencer; this.perder = aoPerder;
     this.g = montarFase();
     this.largura = this.g[0].length * T;
@@ -73,9 +73,22 @@ class Fase {
     this.pontos = [81, 167].map(c => ({ x: c * T, y: CHAO * T, ativo: false }));
     this.itens = AMPOLAS_FASE.map(([c, l]) => ({ x: c * T + 8, y: l * T + 8, pego: false }));
     this.meta = 244 * T;
-    this.p = { x: 40, y: CHAO * T, vx: 0, vy: 0, chao: true, vira: false, coiote: 0, buffer: 0, inv: 0, passo: 0 };
+    this.p = { x: 40, y: CHAO * T, vx: 0, vy: 0, chao: true, vira: false, coiote: 0, buffer: 0, inv: 0, passo: 0, esquiva: 0, protegida: 0, recarga: 0 };
+    this.avisos = [];
     this.criarArraias();
+    if (salvo) this.retomar(salvo);
     Som.tocar('fase');
+  }
+  // Volta à última bandeira alcançada; o que ficou para trás já foi coletado.
+  retomar({ ponto, ampolas }) {
+    this.ampolas = ampolas || 0;
+    const marco = this.pontos[ponto - 1];
+    if (!marco) return;
+    this.pontos.slice(0, ponto).forEach(c => (c.ativo = true));
+    this.ponto = marco; this.p.x = marco.x;
+    this.cam = clamp(marco.x - W * 0.42, 0, this.largura - W);
+    this.itens.forEach(it => { if (it.x < marco.x) it.pego = true; });
+    this.g.forEach(lin => lin.forEach((c, x) => { if (c === '?' && x * T < marco.x) lin[x] = 'B'; }));
   }
   criarArraias() {
     this.arraias = ARRAIAS_FASE.map(([c, l, ax, ay, v, cor], i) => ({ bx: c * T, by: l * T, ax, ay, v, cor, fase: i, x: c * T, y: l * T, dir: -1, morta: 0 }));
@@ -113,7 +126,10 @@ class Fase {
       const meioCol = Math.floor(p.x / T);
       for (const c of [meioCol, c0, c1]) {
         if (this.g[l] && this.g[l][c] === '?') {
-          this.g[l][c] = 'B'; this.ampolas += 2; Som.sfx('item'); this.estourar(c * T + 8, l * T, '#ff5c74'); break;
+          this.g[l][c] = 'B'; this.ampolas += 2; Som.sfx('item'); this.estourar(c * T + 8, l * T, '#ff5c74');
+          if (this.vidas < 3) { this.vidas++; this.avisos.push({ x: c * T + 8, y: l * T - 8, t: 1.2, s: '+1 VIDA' }); }
+          else this.avisos.push({ x: c * T + 8, y: l * T - 8, t: 1.2, s: '+2 AMPOLAS' });
+          break;
         }
       }
       p.y = (l + 1) * T + alt; p.vy = 0;
@@ -139,6 +155,9 @@ class Fase {
       p.vx += clamp(alvo - p.vx, -acel, acel);
       if (dir) p.vira = dir < 0;
     }
+    for (const k of ['esquiva', 'protegida', 'recarga']) p[k] = Math.max(0, p[k] - dt);
+    if (!this.atordoada && Input.press('esquiva') && !p.recarga) { p.esquiva = 0.28; p.protegida = 0.4; p.recarga = 0.75; Som.sfx('esquiva'); }
+    if (p.esquiva > 0) p.vx = (p.vira ? -1 : 1) * 300;
     p.coiote = p.chao ? 0.1 : p.coiote - dt;
     p.buffer = (Input.press('pulo') || Input.press('cima')) ? 0.12 : p.buffer - dt;
     if (p.buffer > 0 && p.coiote > 0) { p.vy = -370; p.chao = false; p.coiote = p.buffer = 0; this.pulou = true; Som.sfx('pulo'); }
@@ -161,14 +180,22 @@ class Fase {
         if (p.vy > 40 && p.y < a.y + 8) {
           a.morta = 0.01; p.vy = Input.down('pulo') || Input.down('cima') ? -330 : -220; this.pulou = false;
           Som.sfx('pisao'); this.estourar(a.x, a.y, '#bfe6ff');
-        } else this.ferir(false);
+        } else if (p.protegida > 0) a.errou = true; // esquivou desta arraia
+        else if (!a.errou) this.ferir(false);
         if (this.vidas <= 0) return;
-      }
+      } else a.errou = false;
     }
     for (const it of this.itens) {
       if (!it.pego && colide(corpo, { x: it.x - 6, y: it.y - 8, w: 12, h: 16 })) { it.pego = true; this.ampolas++; Som.sfx('item'); }
     }
-    for (const c of this.pontos) if (!c.ativo && p.x > c.x) { c.ativo = true; this.ponto = c; this.vidas = 3; Som.sfx('certo'); }
+    this.pontos.forEach((c, i) => {
+      if (c.ativo || p.x <= c.x) return;
+      c.ativo = true; this.ponto = c; this.vidas = 3; Som.sfx('certo');
+      Progresso.salvar('fase', this.ampolas, i + 1);
+      this.avisos.push({ x: c.x + 8, y: c.y - 48, t: 1.6, s: 'PROGRESSO SALVO' });
+    });
+    for (const a of this.avisos) { a.t -= dt; a.y -= 14 * dt; }
+    this.avisos = this.avisos.filter(a => a.t > 0);
     for (const q of this.particulas) { q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.vy += 300 * dt; }
     this.particulas = this.particulas.filter(q => q.t > 0);
     this.cam = clamp(p.x - W * 0.42, 0, this.largura - W);
@@ -220,13 +247,15 @@ class Fase {
       arraia(a.x - cam, a.y, a.cor, this.t + a.fase * 0.1, { vira: a.dir > 0 });
     }
     const pose = this.atordoada ? 'dano' : !p.chao ? (p.vy < 0 ? 'pulo' : 'queda') : Math.abs(p.vx) > 10 ? 'corre' : 'parada';
+    if (p.esquiva > 0) for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.45 - i * 0.12; manu(p.x - cam - (p.vira ? -1 : 1) * i * 12, p.y, { pose: 'corre', vira: p.vira }); ctx.globalAlpha = 1; }
     if (!(p.inv > 0 && Math.floor(this.t * 14) % 2))
       manu(p.x - cam, p.y, { pose, vira: p.vira, q: pose === 'corre' ? Math.floor(p.passo) % 4 : pose === 'parada' ? Math.floor(this.t * 2) % 2 : 0 });
     for (const q of this.particulas) ret(q.x - cam, q.y, 3, 3, q.cor);
+    for (const a of this.avisos) texto(a.s, a.x - cam, a.y, '#7dffa8', 1, 'centro');
     for (let i = 0; i < 3; i++) coracao(8 + i * 18, 8, i < this.vidas);
     ampola(72, 13); texto('X ' + this.ampolas, 80, 10);
     const prog = clamp(p.x / this.meta, 0, 1);
     ret(W - 130, 10, 120, 8, '#10101c'); ret(W - 128, 12, 116 * prog, 4, '#ffd86b'); texto('FASE 1', W - 136, 10, '#fff', 1, 'dir');
-    if (this.t < 5) texto('SETAS OU A/D: ANDAR   ESPAÇO: PULAR   PISE NAS ARRAIAS!', W / 2, 34, '#fff', 1, 'centro');
+    if (this.t < 5) texto(dica('SETAS: ANDAR   ESPAÇO: PULAR   SHIFT: ESQUIVAR   PISE NAS ARRAIAS!', 'PISE NAS ARRAIAS!'), W / 2, 34, '#fff', 1, 'centro');
   }
 }

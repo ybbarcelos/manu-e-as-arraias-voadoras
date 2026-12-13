@@ -31,15 +31,15 @@ class Rainha {
     this.vencer = aoVencer; this.perder = aoPerder;
     this.t = 0; this.vidas = 5;
     this.ampolas = clamp(ampolas, 6, 10);
-    this.p = { x: 80, y: PISO, vx: 0, vy: 0, chao: true, vira: false, inv: 0, soco: 0, joga: 0, esquiva: 0, recarga: 0, passo: 0 };
+    this.p = { x: 80, y: PISO, vx: 0, vy: 0, chao: true, vira: false, inv: 0, soco: 0, joga: 0, esquiva: 0, protegida: 0, recarga: 0, passo: 0 };
     this.r = { x: 360, y: 90, vida: VIDA_RAINHA, estado: 'voa', t: 0, dir: -1, flash: 0, ataques: 0 };
     this.tiros = []; this.frascos = []; this.ondas = []; this.itens = []; this.particulas = [];
-    this.proxItem = 4; this.morrendo = 0;
+    this.proxItem = 4; this.proxCura = 12; this.curas = []; this.morrendo = 0;
     Som.tocar('rainha'); Som.sfx('rugido');
   }
   get furia() { return this.r.vida <= VIDA_RAINHA / 2; }
   caixaRainha() { return { x: this.r.x - 48, y: this.r.y - 20, w: 96, h: 40 }; }
-  mudar(estado) { const r = this.r; r.estado = estado; r.t = 0; r.feito = false; }
+  mudar(estado) { const r = this.r; r.estado = estado; r.t = 0; r.feito = false; r.errou = false; }
   estourar(x, y, cor, n = 10) {
     for (let i = 0; i < n; i++) { const a = i * 6.28 / n; this.particulas.push({ x, y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90 - 40, t: 0.45, cor }); }
   }
@@ -51,7 +51,7 @@ class Rainha {
   }
   ferir(deX) {
     const p = this.p;
-    if (p.inv > 0 || p.esquiva > 0 || this.morrendo) return;
+    if (p.inv > 0 || p.protegida > 0 || this.morrendo) return;
     this.vidas--; p.inv = 1.4; p.vy = -180; p.chao = false; p.vx = p.x < deX ? -170 : 170; this.atordoada = 0.25; Som.sfx('dano');
     if (this.vidas <= 0) this.perder();
   }
@@ -105,7 +105,7 @@ class Rainha {
       if (this.morrendo > 2.5) this.vencer();
       return;
     }
-    for (const k of ['inv', 'soco', 'joga', 'esquiva', 'recarga']) p[k] = Math.max(0, p[k] - dt);
+    for (const k of ['inv', 'soco', 'joga', 'esquiva', 'protegida', 'recarga']) p[k] = Math.max(0, p[k] - dt);
     this.atordoada = Math.max(0, (this.atordoada || 0) - dt);
     const livre = !this.atordoada;
     const dir = livre ? (Input.down('dir') ? 1 : 0) - (Input.down('esq') ? 1 : 0) : 0;
@@ -113,7 +113,7 @@ class Rainha {
     if (p.esquiva > 0) p.vx = (p.vira ? -1 : 1) * 320;
     else if (livre) p.vx = dir * 140;
     if (livre && p.chao && (Input.press('pulo') || Input.press('cima'))) { p.vy = -345; p.chao = false; Som.sfx('pulo'); }
-    if (livre && Input.press('esquiva') && !p.recarga) { p.esquiva = 0.28; p.recarga = 0.75; Som.sfx('esquiva'); }
+    if (livre && Input.press('esquiva') && !p.recarga) { p.esquiva = 0.28; p.protegida = 0.4; p.recarga = 0.75; Som.sfx('esquiva'); }
     if (livre && Input.press('soco') && !p.soco) {
       p.soco = 0.25; Som.sfx('soco');
       const golpe = { x: p.vira ? p.x - 30 : p.x, y: p.y - 34, w: 30, h: 26 };
@@ -134,7 +134,9 @@ class Rainha {
     const corpo = { x: p.x - 6, y: p.y - 34, w: 12, h: 34 };
     const cr = this.caixaRainha();
     const atacando = r.fase === 2 && (r.estado === 'rasante' || r.estado === 'queda');
-    if (atacando && colide(corpo, { x: cr.x + 8, y: cr.y + 8, w: cr.w - 16, h: cr.h - 16 })) this.ferir(r.x);
+    if (atacando && colide(corpo, { x: cr.x + 8, y: cr.y + 8, w: cr.w - 16, h: cr.h - 16 })) {
+      if (p.protegida > 0) r.errou = true; else if (!r.errou) this.ferir(r.x);
+    }
 
     for (const f of this.frascos) {
       f.x += f.vx * dt; f.y += f.vy * dt; f.ang += 14 * dt;
@@ -144,11 +146,11 @@ class Rainha {
     this.frascos = this.frascos.filter(f => !f.fora);
     for (const s of this.tiros) {
       s.x += s.vx * dt; s.y += s.vy * dt;
-      if (colide(corpo, { x: s.x - 4, y: s.y - 4, w: 8, h: 8 })) { if (p.esquiva <= 0) { s.fora = true; this.ferir(s.x); } }
+      if (colide(corpo, { x: s.x - 4, y: s.y - 4, w: 8, h: 8 })) { if (p.protegida > 0) s.errou = true; else if (!s.errou) { s.fora = true; this.ferir(s.x); } }
       if (s.y > PISO) { s.fora = true; this.estourar(s.x, PISO, '#4fd8ff', 6); }
     }
     this.tiros = this.tiros.filter(s => !s.fora && s.x > -10 && s.x < W + 10 && s.y > -10);
-    for (const o of this.ondas) { o.x += o.v * dt; if (colide(corpo, { x: o.x - 7, y: PISO - 13, w: 14, h: 13 })) this.ferir(o.x); }
+    for (const o of this.ondas) { o.x += o.v * dt; if (colide(corpo, { x: o.x - 7, y: PISO - 13, w: 14, h: 13 })) { if (p.protegida > 0) o.errou = true; else if (!o.errou) this.ferir(o.x); } }
     this.ondas = this.ondas.filter(o => o.x > -20 && o.x < W + 20);
 
     this.proxItem -= dt;
@@ -161,6 +163,14 @@ class Rainha {
       if (colide(corpo, { x: it.x - 7, y: it.y - 9, w: 14, h: 18 })) { it.pego = true; this.ampolas = Math.min(10, this.ampolas + 2); Som.sfx('item'); }
     }
     this.itens = this.itens.filter(i => !i.pego);
+    // Coração caindo, só quando falta vida.
+    if (this.vidas < 5 && !this.curas.length) this.proxCura -= dt;
+    if (this.proxCura <= 0) { this.proxCura = 12; this.curas.push({ x: 30 + Math.random() * (W - 60), y: -10 }); }
+    for (const c of this.curas) {
+      c.y = Math.min(PISO - 9, c.y + 70 * dt);
+      if (colide(corpo, { x: c.x - 7, y: c.y - 7, w: 14, h: 14 })) { c.pego = true; this.vidas = Math.min(5, this.vidas + 1); Som.sfx('certo'); this.estourar(c.x, c.y, '#ff4d6d'); }
+    }
+    this.curas = this.curas.filter(c => !c.pego);
   }
   draw() {
     const p = this.p, r = this.r;
@@ -170,6 +180,7 @@ class Rainha {
     arraia(r.x, r.y, 'rainha', this.morrendo || this.cansada ? this.t * 0.25 : this.t * 0.8, { esc: 3, vira: r.dir > 0, branco: r.flash > 0 });
     if (this.cansada) for (let i = 0; i < 3; i++) { const a = this.t * 6 + i * 2.1; texto('+', r.x + Math.cos(a) * 26 - 2, r.y - 40 + Math.sin(a) * 6, '#ffe27a'); }
     for (const it of this.itens) ampola(it.x, it.y);
+    for (const c of this.curas) coracao(c.x - 7, c.y - 6, true);
     const pose = this.atordoada ? 'dano' : p.soco ? 'soco' : p.joga ? 'joga' : !p.chao ? (p.vy < 0 ? 'pulo' : 'queda') : Math.abs(p.vx) > 10 ? 'corre' : 'parada';
     if (p.esquiva > 0) for (let i = 1; i <= 3; i++) { ctx.globalAlpha = 0.45 - i * 0.12; manu(p.x - (p.vira ? -1 : 1) * i * 12, p.y, { pose: 'corre', vira: p.vira }); ctx.globalAlpha = 1; }
     if (!(p.inv > 0 && Math.floor(this.t * 14) % 2))
@@ -182,6 +193,6 @@ class Rainha {
     ampola(108, 13); texto('X ' + this.ampolas, 116, 10);
     texto('ARRAIA RAINHA', W - 160, 6, this.furia ? '#ff7a9a' : '#e9cdf2');
     ret(W - 162, 16, 154, 10, '#10101c'); ret(W - 160, 18, 150 * r.vida / VIDA_RAINHA, 6, this.furia ? '#ff4d6d' : '#b05ce0');
-    if (this.t < 6) texto('J: SOCO   K: AMPOLA   SHIFT: ESQUIVAR   ESPAÇO: PULAR', W / 2, 254, '#fff', 1, 'centro');
+    if (this.t < 6 && !Toque.ativo) texto('J: SOCO   K: AMPOLA   SHIFT: ESQUIVAR   ESPAÇO: PULAR', W / 2, 254, '#fff', 1, 'centro');
   }
 }

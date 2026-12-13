@@ -11,6 +11,7 @@ function ajustarTela() {
   canvas.style.height = Math.floor(H * e) + 'px';
 }
 addEventListener('resize', ajustarTela);
+if (window.visualViewport) visualViewport.addEventListener('resize', ajustarTela);
 ajustarTela();
 
 const MAPA = {
@@ -31,15 +32,17 @@ const Input = {
   limpar() { this.novos = {}; this.mouse.clique = false; this.mouse.moveu = false; },
 };
 
+// Alguns teclados não informam o código físico do Shift, só o nome da tecla.
+const acaoDaTecla = e => MAPA[e.code] || (e.key === 'Shift' ? 'esquiva' : undefined);
 addEventListener('keydown', e => {
-  const a = MAPA[e.code];
+  const a = acaoDaTecla(e);
   if (!a) return;
   e.preventDefault();
   if (!e.repeat) Input.novos[a] = true;
   Input.segurando[a] = true;
   Som.iniciar();
 });
-addEventListener('keyup', e => { const a = MAPA[e.code]; if (a) Input.segurando[a] = false; });
+addEventListener('keyup', e => { const a = acaoDaTecla(e); if (a) Input.segurando[a] = false; });
 addEventListener('blur', () => { Input.segurando = {}; });
 
 function posMouse(e) {
@@ -47,8 +50,10 @@ function posMouse(e) {
   Input.mouse.x = (e.clientX - r.left) * W / r.width;
   Input.mouse.y = (e.clientY - r.top) * H / r.height;
 }
-canvas.addEventListener('mousemove', e => { posMouse(e); Input.mouse.moveu = true; });
-canvas.addEventListener('mousedown', e => { posMouse(e); Input.mouse.clique = true; Som.iniciar(); });
+// Ponteiro cobre mouse e dedo.
+canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') { posMouse(e); Input.mouse.moveu = true; } });
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); posMouse(e); Input.mouse.clique = true; Som.iniciar(); });
+canvas.addEventListener('pointerup', () => Som.iniciar());
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const colide = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;

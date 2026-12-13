@@ -12,9 +12,16 @@ Jogo de navegador em pixel art. A enfermeira Manu é puxada por um portal para o
 | Pular | espaço, W ou seta para cima |
 | Soco (torre) | J |
 | Jogar ampola (torre) | K |
-| Esquivar (torre) | Shift ou L |
+| Esquivar (vale e torre) | Shift ou L |
 | Pausa | Esc ou P |
 | Som | M |
+
+No celular ou tablet os botões aparecem na tela (melhor com o aparelho deitado).
+
+## Vida e progresso
+
+- No vale, o bloco com a cruz e as bandeiras recuperam vida. Na torre, caem corações quando falta vida.
+- O progresso fica salvo no navegador: início de cada parte e bandeiras da fase 1.
 
 ## Testar uma parte específica
 

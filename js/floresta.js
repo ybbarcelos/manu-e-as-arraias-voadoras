@@ -76,7 +76,7 @@ class Floresta {
       manu(120, 224, { esc: 2, q: Math.floor(this.t * 2) % 2 });
       arraia(340, 150 + Math.sin(this.t * 2) * 6, 'roxa', this.t, { esc: 2 });
       balao('GUARDIÃ DA FLORESTA', `Só passa quem tiver sabedoria: acerte ${ACERTOS_MINIMOS} de ${PERGUNTAS.length} perguntas e eu mostro o caminho da torre.`, this.t);
-      texto('FASE 2 - A FLORESTA', W / 2, 16, '#ffd86b', 2, 'centro');
+      texto('FASE 2 - A FLORESTA', W / 2, 36, '#ffd86b', 2, 'centro');
       return;
     }
     if (this.estado === 'fim') {
@@ -84,7 +84,7 @@ class Floresta {
       caixa(90, 60, 300, 110);
       texto(passou ? 'CAMINHO LIBERADO!' : 'QUASE LÁ!', W / 2, 78, passou ? '#7dffa8' : '#ff9a9a', 2, 'centro');
       texto(`VOCÊ ACERTOU ${this.acertos} DE ${this.lista.length}`, W / 2, 110, '#fff', 1, 'centro');
-      texto(passou ? 'ENTER: IR PARA A TORRE' : 'ENTER: TENTAR DE NOVO', W / 2, 140, '#ffd86b', 1, 'centro');
+      texto(passou ? dica('ENTER: IR PARA A TORRE', 'TOQUE PARA IR À TORRE') : dica('ENTER: TENTAR DE NOVO', 'TOQUE PARA TENTAR DE NOVO'), W / 2, 140, '#ffd86b', 1, 'centro');
       manu(240, 224, { pose: passou ? 'pulo' : 'dano', esc: 1.5 });
       return;
     }
@@ -104,6 +104,6 @@ class Floresta {
       caixa(r.x, r.y, r.w, r.h, borda, fundo);
       texto(`${k + 1}. ${o.o}`, r.x + 12, r.y + 9);
     });
-    texto('SETAS + ENTER, TECLAS 1-4 OU MOUSE', W / 2, 250, '#cfe', 1, 'centro');
+    texto(dica('SETAS + ENTER, TECLAS 1-4 OU MOUSE', 'TOQUE NA RESPOSTA'), W / 2, 250, '#cfe', 1, 'centro');
   }
 }
