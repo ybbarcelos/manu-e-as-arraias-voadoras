@@ -3,14 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Manu e as Arrais Voadoras</title>
+  <title>Manu e as Arraias Voadoras</title>
   <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center;
-           background: #0b3d5c; color: #fff; font-family: system-ui, sans-serif; padding: 1rem; }
+    html, body { margin: 0; height: 100%; background: #05070f; overflow: hidden; }
+    body { display: flex; align-items: center; justify-content: center; }
+    canvas { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
   </style>
 </head>
 <body>
-  <h1>Manu e as Arrais Voadoras</h1>
-  <p>Jogo em construção.</p>
+  <canvas id="tela" width="480" height="270" aria-label="Jogo Manu e as Arraias Voadoras"></canvas>
+  <script src="js/core.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/cutscene.js"></script>
+  <script src="js/fase.js"></script>
+  <script src="js/perguntas.js"></script>
+  <script src="js/floresta.js"></script>
+  <script src="js/rainha.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>
