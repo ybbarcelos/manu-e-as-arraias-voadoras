@@ -16,6 +16,10 @@ Jogo de navegador em pixel art. A enfermeira Manu é puxada por um portal para o
 | Pausa | Esc ou P |
 | Som | M |
 
+## Testar uma parte específica
+
+Acrescente ao endereço: `?fase=abertura`, `?fase=fase`, `?fase=floresta`, `?fase=rainha` ou `?fase=final`.
+
 ## Editar o quiz
 
 As perguntas estão em `js/perguntas.js`.

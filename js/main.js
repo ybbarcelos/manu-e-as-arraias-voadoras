@@ -76,6 +76,8 @@ function laco(agora) {
   if (andou) Jogo.draw();
   requestAnimationFrame(laco);
 }
-Jogo.ir('titulo');
+// Atalho para testes: ?fase=floresta (ou abertura, fase, rainha, final) abre direto naquela parte.
+const atalho = new URLSearchParams(location.search).get('fase');
+Jogo.ir(['abertura', 'fase', 'floresta', 'rainha', 'final'].includes(atalho) ? atalho : 'titulo');
 Jogo.draw();
 if (!window.MODO_TESTE) requestAnimationFrame(laco);
